@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using GDF.TimerService.Data;
+using GDF.TimerService.Tests.EditMode.Fakes;
 using GDF.TimerService.Messages;
 using LocalDataStorage;
 using MessagePipe;
@@ -12,7 +13,7 @@ namespace GDF.TimerService.Tests.EditMode
 {
     /// <summary>
     /// Pure-logic tests for <see cref="Internal.TimerService"/> on a real MessagePipe broker. The tick
-    /// loop is not exercised here; offline progression is driven by seeding <see cref="LastEnterData"/>
+    /// loop is not exercised here; offline progression is driven by seeding <see cref="TimersData.SavedAtTicksUtc"/>
     /// in the past before <see cref="Internal.TimerService.Initialize"/>.
     /// </summary>
     public sealed class TimerServiceTests
@@ -119,8 +120,8 @@ namespace GDF.TimerService.Tests.EditMode
                     new TimerEntry { Name = "slow", TotalSeconds = 1000, ElapsedSeconds = 10 },
                     new TimerEntry { Name = "done", TotalSeconds = 5, ElapsedSeconds = 5 },
                 },
+                SavedAtTicksUtc = DateTime.UtcNow.AddSeconds(-50).Ticks,
             });
-            _storage.Save(new LastEnterData { LastExitTicksUtc = DateTime.UtcNow.AddSeconds(-50).Ticks });
 
             _service = CreateService();
             _service.Initialize();
@@ -143,18 +144,17 @@ namespace GDF.TimerService.Tests.EditMode
         }
 
         [Test]
-        public void SaveNow_PersistsTimersAndLastEnter()
+        public void SaveNow_PersistsTimersAndCountedUpToMoment()
         {
             _service = CreateService();
             _service.Initialize();
             _service.CreateOrReset("x", 500);
 
-            long tickBeforeSave = _storage.TryLoad(out LastEnterData last) ? last.LastExitTicksUtc : 0;
+            long before = DateTime.UtcNow.AddSeconds(-1).Ticks;
             _service.SaveNow();
-            Assert.IsTrue(_storage.TryLoad(out LastEnterData lastAfter));
-            Assert.GreaterOrEqual(lastAfter.LastExitTicksUtc, tickBeforeSave);
 
             Assert.IsTrue(_storage.TryLoad(out TimersData timers));
+            Assert.GreaterOrEqual(timers.SavedAtTicksUtc, before);
             Assert.AreEqual(1, timers.Timers.Count);
             Assert.AreEqual("x", timers.Timers[0].Name);
         }
@@ -173,76 +173,6 @@ namespace GDF.TimerService.Tests.EditMode
 
             Assert.Fail($"No tick published for '{name}'.");
             return default;
-        }
-
-        /// <summary>In-memory <see cref="ILocalDataStorage"/> fake sufficient for the pure-logic tests above.</summary>
-        private sealed class InMemoryStorage : ILocalDataStorage
-        {
-            private readonly Dictionary<(Type, string), LocalData> _store = new();
-
-            public event Action<Type> DataSaved;
-            public event Action<Type> DataDeleted;
-            public event Action AllDeleted;
-
-            public void Save<T>(T data) where T : LocalData => Save("", data);
-            public void Save<T>(string slot, T data) where T : LocalData
-            {
-                _store[(typeof(T), slot ?? string.Empty)] = data;
-                DataSaved?.Invoke(typeof(T));
-            }
-
-            public bool TryLoad<T>(out T data) where T : LocalData => TryLoad("", out data);
-            public bool TryLoad<T>(string slot, out T data) where T : LocalData
-            {
-                if (_store.TryGetValue((typeof(T), slot ?? string.Empty), out LocalData stored) && stored is T typed)
-                {
-                    data = typed;
-                    return true;
-                }
-                data = null;
-                return false;
-            }
-
-            public void Delete<T>() where T : LocalData => Delete<T>("");
-            public void Delete<T>(string slot) where T : LocalData
-            {
-                _store.Remove((typeof(T), slot ?? string.Empty));
-                DataDeleted?.Invoke(typeof(T));
-            }
-
-            public IEnumerable<string> ListSlots<T>() where T : LocalData
-            {
-                foreach (var pair in _store)
-                    if (pair.Key.Item1 == typeof(T))
-                        yield return pair.Key.Item2;
-            }
-
-            public void DeleteAll()
-            {
-                _store.Clear();
-                AllDeleted?.Invoke();
-            }
-
-            public UniTask SaveAsync<T>(T data, CancellationToken cancellationToken = default) where T : LocalData
-            {
-                Save(data); return UniTask.CompletedTask;
-            }
-            public UniTask SaveAsync<T>(string slot, T data, CancellationToken cancellationToken = default) where T : LocalData
-            {
-                Save(slot, data); return UniTask.CompletedTask;
-            }
-            public UniTask<(bool Found, T Data)> TryLoadAsync<T>(CancellationToken cancellationToken = default) where T : LocalData
-                => UniTask.FromResult<(bool, T)>((TryLoad(out T d), d));
-            public UniTask<(bool Found, T Data)> TryLoadAsync<T>(string slot, CancellationToken cancellationToken = default) where T : LocalData
-                => UniTask.FromResult<(bool, T)>((TryLoad(slot, out T d), d));
-            public UniTask DeleteAsync<T>(string slot = "", CancellationToken cancellationToken = default) where T : LocalData
-            {
-                Delete<T>(slot); return UniTask.CompletedTask;
-            }
-            public UniTask DeleteAllAsync(CancellationToken cancellationToken = default)
-            {
-                DeleteAll(); return UniTask.CompletedTask;
-            }
         }
     }
 }

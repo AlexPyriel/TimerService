@@ -11,14 +11,17 @@ namespace GDF.TimerService
     public interface ITimerService
     {
         /// <summary>
-        /// Initializes the service: loads persisted state, applies the offline delta, starts the tick/autosave loop.
-        /// Call once at app startup. The offline delta publishes one <see cref="Messages.TimerTickedMessage"/> per
+        /// Initializes the service: loads persisted state if no earlier call did, applies the offline time, starts the
+        /// tick/autosave loop. Call once at app startup; other methods called earlier load the state themselves. The offline delta publishes one <see cref="Messages.TimerTickedMessage"/> per
         /// running timer and a <see cref="Messages.TimerCompletedMessage"/> with <c>CompletedOffline</c> set for each
         /// timer it finishes.
         /// </summary>
         public void Initialize();
 
-        /// <summary>Creates a new timer or resets an existing one. Publishes <see cref="Messages.TimerStartedMessage"/>.</summary>
+        /// <summary>
+        /// Creates a new timer or resets an existing one. Publishes <see cref="Messages.TimerStartedMessage"/>; a
+        /// zero-second timer also publishes <see cref="Messages.TimerCompletedMessage"/> right away.
+        /// </summary>
         /// <param name="name">Timer identifier.</param>
         /// <param name="totalSeconds">Total duration in seconds. Negative values are clamped to zero.</param>
         public void CreateOrReset(string name, int totalSeconds);
@@ -28,7 +31,7 @@ namespace GDF.TimerService
         /// <returns><see langword="true"/> when a timer with that name existed and was removed.</returns>
         public bool Remove(string name);
 
-        /// <summary>Returns the current snapshot of a timer, or <see langword="false"/> when no timer with that name exists.</summary>
+        /// <summary>Returns the current snapshot of a timer, or <see langword="false"/> when no timer with that name exists or the name is null or empty.</summary>
         /// <param name="name">Timer identifier.</param>
         /// <param name="entry">Snapshot of the timer when found.</param>
         /// <returns><see langword="true"/> when the timer exists.</returns>

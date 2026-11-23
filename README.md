@@ -11,16 +11,22 @@ Assembly name: `GDF.TimerService`
 
 - `ITimerService` facade: `CreateOrReset(name, seconds)`, `Remove(name)`, `TryGet(name, out TimerEntry)`, `IsCompleted(name)`, `SaveNow()`.
 - MessagePipe messages: `TimerStartedMessage`, `TimerTickedMessage`, `TimerCompletedMessage` (with `CompletedOffline`), `TimerRemovedMessage`.
-- Offline progression: on `Initialize` the service applies the `DateTime.UtcNow - LastExit` delta to every active timer. A timer that would complete offline arrives capped at `TotalSeconds` on the next frame.
-- Per-second tick loop via UniTask that ignores time scale (`Time.timeScale = 0` does not stop timers).
-- Autosave cadence configurable (default 60 seconds). The service also saves on `CreateOrReset`, `Remove` and `Dispose`.
+- Timers advance by the UTC clock: time spent in the background, between frames or under `Time.timeScale = 0` counts.
+  A clock moved backwards adds no time (moving it forwards does; the package does not guard against it).
+- Offline progression: the time since the last save is applied to every active timer when the service loads.
+- One saved record holds the timers and the moment they were counted up to, so a restart never counts time twice.
+- A completion is saved before `TimerCompletedMessage` is published; every timer is updated before any message goes out.
+- A throwing subscriber or a failed save is logged and never stops the timers.
+- Autosave cadence configurable (default 60 seconds). The service also saves on `CreateOrReset`, `Remove`, every
+  completion and `Dispose`.
+- The first call loads the stored timers, so a call made before `Initialize` never overwrites them.
 - Persisted through `com.gdf.local-data-storage` — crash-safe through its atomic file writes when the file backend is enabled.
 - VContainer installer; public `sealed` `TimerService` for any other DI container.
 
 ## Requirements
 
 - Unity `6000.0+`
-- `com.gdf.local-data-storage` `3.0.0+`
+- `com.gdf.local-data-storage` `4.0.0+`
 - `com.cysharp.unitask`
 - `com.cysharp.messagepipe` `1.8.2+` (required). The host registers MessagePipe once at its composition root;
   the package installer does not.
@@ -31,7 +37,7 @@ Assembly name: `GDF.TimerService`
 Add this dependency to `Packages/manifest.json`:
 
 ```json
-"com.gdf.timer-service": "https://github.com/AlexPyriel/TimerService.git#v2.0.0"
+"com.gdf.timer-service": "https://github.com/AlexPyriel/TimerService.git#v3.0.0"
 ```
 
 For development tracking (not recommended for production), use `#main` instead of a tag.
@@ -39,7 +45,7 @@ For development tracking (not recommended for production), use `#main` instead o
 You can also install it from Unity Package Manager:
 
 - `Window -> Package Manager -> + -> Add package from git URL...`
-- `https://github.com/AlexPyriel/TimerService.git#v2.0.0`
+- `https://github.com/AlexPyriel/TimerService.git#v3.0.0`
 
 ## Usage
 
@@ -97,7 +103,14 @@ using System;
 using GDF.TimerService;
 
 if (_timers.TryGet("daily_reward", out TimerEntry entry))
-    _label.text = TimeSpan.FromSeconds(entry.RemainingSeconds).ToString(@"hh\:mm\:ss");
+    _label.text = FormatRemaining(entry.RemainingSeconds);
+
+// "hh" is the hour of the day: 25 hours would show as 01:00:00. Total hours keep the days.
+static string FormatRemaining(int seconds)
+{
+    TimeSpan left = TimeSpan.FromSeconds(seconds);
+    return $"{(int)left.TotalHours:00}:{left.Minutes:00}:{left.Seconds:00}";
+}
 ```
 
 ### 5. React to timer facts
@@ -118,18 +131,19 @@ _completed.Subscribe(message =>
 _ticked.Subscribe(message =>
 {
     if (message.Name == "daily_reward")
-        _label.text = TimeSpan.FromSeconds(message.RemainingSeconds).ToString(@"hh\:mm\:ss");
+        _label.text = FormatRemaining(message.RemainingSeconds);
 });
 ```
 
 | Message | Published |
 |---------|-----------|
 | `TimerStartedMessage` | on every `CreateOrReset` |
-| `TimerTickedMessage` | once per second per running timer, and once per timer for the offline delta in `Initialize` |
-| `TimerCompletedMessage` | once, after the tick that finishes the timer; `CompletedOffline` is `true` when `Initialize` finished it |
+| `TimerTickedMessage` | once per second per running timer, and once per timer for the offline time applied on load |
+| `TimerCompletedMessage` | once, after the completion is saved; also right after `CreateOrReset` with `0` seconds; `CompletedOffline` is `true` for the offline time applied on load |
 | `TimerRemovedMessage` | when `Remove` drops an existing timer |
 
-Subscribe before calling `Initialize` to receive offline completions.
+Subscribe before calling `Initialize` (or any other method, since the first call loads the timers) to receive
+offline completions.
 
 ## Assembly Definition Notes
 

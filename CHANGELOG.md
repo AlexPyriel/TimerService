@@ -1,5 +1,28 @@
 # Changelog
 
+## [3.0.0] - 2026-11-23
+
+New save format: timers saved by 2.x are not read and start empty after the upgrade.
+
+### Changed
+
+- `TimersData` holds the timers and `SavedAtTicksUtc` in one record; `LastEnterData` is removed.
+- Timers advance by the UTC clock instead of counting loop iterations.
+- The first call loads the stored timers; `Initialize` starts the tick loop.
+- Depends on `com.gdf.local-data-storage >= 4.0.0`.
+
+### Fixed
+
+- A call or `Dispose` before `Initialize` no longer overwrites the stored timers.
+- Time spent in the background or lost between frames is counted.
+- A restart no longer counts time twice or credits a new timer with time from before it existed.
+- A completion is saved before it is published, so a reward is not handed out twice after a crash.
+- A throwing subscriber or a failed save no longer stops every timer.
+- A timer reset from another timer's message keeps its fresh state.
+- A zero-second timer publishes `TimerCompletedMessage`.
+- Null names, damaged entries, out-of-range saved times and very long offline periods no longer throw or overflow.
+- The README time format keeps days instead of wrapping at 24 hours.
+
 ## [2.0.0] - 2026-11-06
 
 Breaking release. Timer lifecycle facts are published as MessagePipe messages instead of C# events.
