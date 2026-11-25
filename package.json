@@ -12,9 +12,9 @@
     "url": "https://github.com/AlexPyriel/TimerService.git"
   },
   "dependencies": {
-    "com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v4.0.0",
+    "com.cysharp.messagepipe": "1.8.2",
     "com.cysharp.unitask": "2.5.0",
-    "com.cysharp.messagepipe": "1.8.2"
+    "com.gdf.local-data-storage": "4.0.0"
   },
   "keywords": [
     "timer",

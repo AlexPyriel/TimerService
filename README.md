@@ -34,10 +34,15 @@ Assembly name: `GDF.TimerService`
 
 ## Installation (UPM via Git)
 
-Add this dependency to `Packages/manifest.json`:
+Add the package and its git-hosted dependencies to `Packages/manifest.json`. Package Manager reads only version
+numbers from a package's own `dependencies`, so it cannot fetch git-hosted ones by itself; skip lines the project
+already has:
 
 ```json
-"com.gdf.timer-service": "https://github.com/AlexPyriel/TimerService.git#v3.0.0"
+"com.gdf.timer-service": "https://github.com/AlexPyriel/TimerService.git#v3.0.0",
+"com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v4.0.0",
+"com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
+"com.cysharp.messagepipe": "https://github.com/Cysharp/MessagePipe.git?path=src/MessagePipe.Unity/Assets/Plugins/MessagePipe#1.8.2"
 ```
 
 For development tracking (not recommended for production), use `#main` instead of a tag.
