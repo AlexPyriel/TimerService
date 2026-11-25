@@ -309,8 +309,10 @@ namespace GDF.TimerService.Tests.EditMode
                 _pipe.GetRequiredService<IPublisher<TimerTickedMessage>>(),
                 _pipe.GetRequiredService<IPublisher<TimerCompletedMessage>>(),
                 _pipe.GetRequiredService<IPublisher<TimerRemovedMessage>>(),
-                config ?? TimerServiceConfig.Default(),
-                () => _now);
+                config ?? TimerServiceConfig.Default())
+            {
+                UtcNow = () => _now,
+            };
             _services.Add(service);
             return service;
         }

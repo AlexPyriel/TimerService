@@ -25,7 +25,6 @@ namespace GDF.TimerService.Internal
         private readonly IPublisher<TimerTickedMessage> _tickedPublisher;
         private readonly IPublisher<TimerCompletedMessage> _completedPublisher;
         private readonly IPublisher<TimerRemovedMessage> _removedPublisher;
-        private readonly Func<DateTime> _utcNow;
         private readonly Dictionary<string, TimerEntry> _timers = new();
 
         private CancellationTokenSource _loopCts;
@@ -48,27 +47,17 @@ namespace GDF.TimerService.Internal
             IPublisher<TimerCompletedMessage> completedPublisher,
             IPublisher<TimerRemovedMessage> removedPublisher,
             TimerServiceConfig config = null)
-            : this(storage, startedPublisher, tickedPublisher, completedPublisher, removedPublisher, config, () => DateTime.UtcNow)
-        {
-        }
-
-        internal TimerService(
-            ILocalDataStorage storage,
-            IPublisher<TimerStartedMessage> startedPublisher,
-            IPublisher<TimerTickedMessage> tickedPublisher,
-            IPublisher<TimerCompletedMessage> completedPublisher,
-            IPublisher<TimerRemovedMessage> removedPublisher,
-            TimerServiceConfig config,
-            Func<DateTime> utcNow)
         {
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
             _startedPublisher = startedPublisher ?? throw new ArgumentNullException(nameof(startedPublisher));
             _tickedPublisher = tickedPublisher ?? throw new ArgumentNullException(nameof(tickedPublisher));
             _completedPublisher = completedPublisher ?? throw new ArgumentNullException(nameof(completedPublisher));
             _removedPublisher = removedPublisher ?? throw new ArgumentNullException(nameof(removedPublisher));
-            _utcNow = utcNow ?? throw new ArgumentNullException(nameof(utcNow));
             _config = config ?? TimerServiceConfig.Default();
         }
+
+        /// <summary>UTC clock; tests replace it. Not a constructor parameter, so every DI container picks the public constructor.</summary>
+        internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
         /// <inheritdoc />
         public void Initialize()
@@ -204,7 +193,7 @@ namespace GDF.TimerService.Internal
                 return;
 
             _loaded = true;
-            long now = _utcNow().Ticks;
+            long now = UtcNow().Ticks;
             _countedUpToTicks = now;
             if (!_storage.TryLoad(out TimersData data))
                 return;
@@ -235,7 +224,7 @@ namespace GDF.TimerService.Internal
 
         private void CatchUp(bool offline = false)
         {
-            long now = _utcNow().Ticks;
+            long now = UtcNow().Ticks;
             if (now < _countedUpToTicks)
             {
                 _countedUpToTicks = now;
