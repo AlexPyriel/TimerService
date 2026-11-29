@@ -1,6 +1,6 @@
 # Changelog
 
-## [3.0.0] - 2026-11-23
+## [3.0.0] - 2026-11-29
 
 New save format: timers saved by 2.x are not read and start empty after the upgrade.
 
