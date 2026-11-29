@@ -1,6 +1,6 @@
 {
   "name": "com.gdf.timer-service",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "displayName": "GDF Timer Service",
   "description": "Named countdown timers with offline progression and auto-save for Unity. Persisted via com.gdf.local-data-storage; dailies, cooldowns, stamina systems and reward timers survive game restarts and offline time.",
   "unity": "6000.0",
@@ -14,7 +14,7 @@
   "dependencies": {
     "com.cysharp.messagepipe": "1.8.2",
     "com.cysharp.unitask": "2.5.0",
-    "com.gdf.local-data-storage": "4.0.0"
+    "com.gdf.local-data-storage": "5.0.0"
   },
   "keywords": [
     "timer",

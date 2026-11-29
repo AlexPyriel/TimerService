@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.0] - Unreleased
+
+### Changed (breaking)
+
+- Requires `com.gdf.local-data-storage` 5.0.0, whose namespace is `GDF.LocalDataStorage`. The package's own API does
+  not change.
+
 ## [3.0.0] - 2026-11-29
 
 New save format: timers saved by 2.x are not read and start empty after the upgrade.

@@ -5,7 +5,7 @@ using Cysharp.Threading.Tasks;
 using GDF.TimerService.Data;
 using GDF.TimerService.Tests.EditMode.Fakes;
 using GDF.TimerService.Messages;
-using LocalDataStorage;
+using GDF.LocalDataStorage;
 using MessagePipe;
 using NUnit.Framework;
 
