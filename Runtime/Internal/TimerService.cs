@@ -7,6 +7,7 @@ using GDF.TimerService.Data;
 using GDF.TimerService.Messages;
 using MessagePipe;
 using UnityEngine;
+using UnityEngine.Scripting;
 
 namespace GDF.TimerService.Internal
 {
@@ -40,6 +41,7 @@ namespace GDF.TimerService.Internal
         /// <param name="completedPublisher">Channel for <see cref="TimerCompletedMessage"/>.</param>
         /// <param name="removedPublisher">Channel for <see cref="TimerRemovedMessage"/>.</param>
         /// <param name="config">Autosave cadence; <see langword="null"/> uses <see cref="TimerServiceConfig.Default"/>.</param>
+        [Preserve]
         public TimerService(
             ILocalDataStorage storage,
             IPublisher<TimerStartedMessage> startedPublisher,

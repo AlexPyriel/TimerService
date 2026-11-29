@@ -22,6 +22,8 @@ New save format: timers saved by 2.x are not read and start empty after the upgr
 - A zero-second timer publishes `TimerCompletedMessage`.
 - Null names, damaged entries, out-of-range saved times and very long offline periods no longer throw or overflow.
 - The README time format keeps days instead of wrapping at 24 hours.
+- The services start under Medium and High managed code stripping: their constructors are marked `[Preserve]`,
+  so VContainer can still create them after the Unity linker runs.
 
 ## [2.0.0] - 2026-11-06
 
