@@ -1,5 +1,14 @@
 # Changelog
 
+## [4.0.1] - 2026-11-30
+
+Patch release: the 4.0.0 changelog section opens with its summary. No code changes.
+
+### Changed
+
+- The 4.0.0 section of this changelog starts with a one-line summary of that release.
+- README install examples point to the patch tags.
+
 ## [4.0.0] - 2026-11-30
 
 Breaking release: requires `com.gdf.local-data-storage` 5.0.0 with its `GDF.LocalDataStorage` namespace; the
