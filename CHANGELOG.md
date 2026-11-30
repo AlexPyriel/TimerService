@@ -2,6 +2,9 @@
 
 ## [4.0.0] - 2026-11-30
 
+Breaking release: requires `com.gdf.local-data-storage` 5.0.0 with its `GDF.LocalDataStorage` namespace; the
+TimerService API does not change.
+
 ### Changed (breaking)
 
 - Requires `com.gdf.local-data-storage` 5.0.0, whose namespace is `GDF.LocalDataStorage`. The package's own API does
