@@ -12,7 +12,7 @@ using UnityEngine.Scripting;
 namespace GDF.TimerService.Internal
 {
     /// <summary>
-    /// Default <see cref="ITimerService"/> implementation. Timers advance by the difference of the UTC clock, so time
+    /// Default <see cref="ITimerService"/> implementation. Timers advance by the difference of the <see cref="ITimerClock"/>, so time
     /// spent in the background or between frames is never lost. The timers and the moment they were counted up to
     /// are saved as one record; completions are saved before they are published.
     /// </summary>
@@ -21,6 +21,7 @@ namespace GDF.TimerService.Internal
         private const string LOG_PREFIX = "[TimerService]";
 
         private readonly ILocalDataStorage _storage;
+        private readonly ITimerClock _clock;
         private readonly TimerServiceConfig _config;
         private readonly IPublisher<TimerStartedMessage> _startedPublisher;
         private readonly IPublisher<TimerTickedMessage> _tickedPublisher;
@@ -36,6 +37,7 @@ namespace GDF.TimerService.Internal
 
         /// <summary>Creates the timer service.</summary>
         /// <param name="storage">Storage that persists <see cref="TimersData"/>.</param>
+        /// <param name="clock">Time source; <see cref="SystemTimerClock"/> for the device clock.</param>
         /// <param name="startedPublisher">Channel for <see cref="TimerStartedMessage"/>.</param>
         /// <param name="tickedPublisher">Channel for <see cref="TimerTickedMessage"/>.</param>
         /// <param name="completedPublisher">Channel for <see cref="TimerCompletedMessage"/>.</param>
@@ -44,6 +46,7 @@ namespace GDF.TimerService.Internal
         [Preserve]
         public TimerService(
             ILocalDataStorage storage,
+            ITimerClock clock,
             IPublisher<TimerStartedMessage> startedPublisher,
             IPublisher<TimerTickedMessage> tickedPublisher,
             IPublisher<TimerCompletedMessage> completedPublisher,
@@ -51,15 +54,13 @@ namespace GDF.TimerService.Internal
             TimerServiceConfig config = null)
         {
             _storage = storage ?? throw new ArgumentNullException(nameof(storage));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _startedPublisher = startedPublisher ?? throw new ArgumentNullException(nameof(startedPublisher));
             _tickedPublisher = tickedPublisher ?? throw new ArgumentNullException(nameof(tickedPublisher));
             _completedPublisher = completedPublisher ?? throw new ArgumentNullException(nameof(completedPublisher));
             _removedPublisher = removedPublisher ?? throw new ArgumentNullException(nameof(removedPublisher));
             _config = config ?? TimerServiceConfig.Default();
         }
-
-        /// <summary>UTC clock; tests replace it. Not a constructor parameter, so every DI container picks the public constructor.</summary>
-        internal Func<DateTime> UtcNow { get; set; } = () => DateTime.UtcNow;
 
         /// <inheritdoc />
         public void Initialize()
@@ -195,7 +196,7 @@ namespace GDF.TimerService.Internal
                 return;
 
             _loaded = true;
-            long now = UtcNow().Ticks;
+            long now = _clock.UtcNow.Ticks;
             _countedUpToTicks = now;
             if (!_storage.TryLoad(out TimersData data))
                 return;
@@ -226,7 +227,7 @@ namespace GDF.TimerService.Internal
 
         private void CatchUp(bool offline = false)
         {
-            long now = UtcNow().Ticks;
+            long now = _clock.UtcNow.Ticks;
             if (now < _countedUpToTicks)
             {
                 _countedUpToTicks = now;

@@ -305,14 +305,12 @@ namespace GDF.TimerService.Tests.EditMode
         {
             Internal.TimerService service = new(
                 _storage,
+                new FakeTimerClock(() => _now),
                 _pipe.GetRequiredService<IPublisher<TimerStartedMessage>>(),
                 _pipe.GetRequiredService<IPublisher<TimerTickedMessage>>(),
                 _pipe.GetRequiredService<IPublisher<TimerCompletedMessage>>(),
                 _pipe.GetRequiredService<IPublisher<TimerRemovedMessage>>(),
-                config ?? TimerServiceConfig.Default())
-            {
-                UtcNow = () => _now,
-            };
+                config ?? TimerServiceConfig.Default());
             _services.Add(service);
             return service;
         }

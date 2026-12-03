@@ -12,6 +12,8 @@ Assembly name: `GDF.TimerService`
 - `ITimerService` facade: `CreateOrReset(name, seconds)`, `Remove(name)`, `TryGet(name, out TimerEntry)`, `IsCompleted(name)`, `SaveNow()`.
 - MessagePipe messages: `TimerStartedMessage`, `TimerTickedMessage`, `TimerCompletedMessage` (with `CompletedOffline`), `TimerRemovedMessage`.
 - Timers advance by the UTC clock: time spent in the background, between frames or under `Time.timeScale = 0` counts.
+  The clock is the device's by default; a game passes its own `ITimerClock` (one that never goes back, or one tests
+  and debug tools can move).
   A clock moved backwards adds no time (moving it forwards does; the package does not guard against it).
 - Offline progression: the time since the last save is applied to every active timer when the service loads.
 - One saved record holds the timers and the moment they were counted up to, so a restart never counts time twice.
@@ -26,7 +28,7 @@ Assembly name: `GDF.TimerService`
 ## Requirements
 
 - Unity `6000.0+`
-- `com.gdf.local-data-storage` `4.0.0+`
+- `com.gdf.local-data-storage` `6.0.0+`
 - `com.cysharp.unitask`
 - `com.cysharp.messagepipe` `1.8.2+` (required). The host registers MessagePipe once at its composition root;
   the package installer does not.
@@ -39,8 +41,8 @@ numbers from a package's own `dependencies`, so it cannot fetch git-hosted ones 
 already has:
 
 ```json
-"com.gdf.timer-service": "https://github.com/AlexPyriel/TimerService.git#v4.0.1",
-"com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v5.0.1",
+"com.gdf.timer-service": "https://github.com/AlexPyriel/TimerService.git#v5.0.0",
+"com.gdf.local-data-storage": "https://github.com/AlexPyriel/LocalDataStorage.git#v6.0.0",
 "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
 "com.cysharp.messagepipe": "https://github.com/Cysharp/MessagePipe.git?path=src/MessagePipe.Unity/Assets/Plugins/MessagePipe#1.8.2"
 ```
@@ -50,7 +52,7 @@ For development tracking (not recommended for production), use `#main` instead o
 You can also install it from Unity Package Manager:
 
 - `Window -> Package Manager -> + -> Add package from git URL...`
-- `https://github.com/AlexPyriel/TimerService.git#v4.0.1`
+- `https://github.com/AlexPyriel/TimerService.git#v5.0.0`
 
 ## Usage
 
@@ -74,6 +76,21 @@ protected override void Configure(IContainerBuilder builder)
         .WithAutosaveSeconds(30)
         .Install(builder);
 }
+```
+
+To run the timers on the game's clock, implement `ITimerClock` and pass its type; the container creates it, so it can
+take the game's services:
+
+```csharp
+public sealed class GameClock : ITimerClock
+{
+    private DateTime _lastSeen;
+
+    // Time never goes back: a device clock moved backwards does not rewind the timers.
+    public DateTime UtcNow => _lastSeen = DateTime.UtcNow > _lastSeen ? DateTime.UtcNow : _lastSeen;
+}
+
+new TimerServiceVContainerInstaller().WithClock<GameClock>().Install(builder);
 ```
 
 ### 2. Initialize at startup
@@ -150,6 +167,12 @@ _ticked.Subscribe(message =>
 Subscribe before calling `Initialize` (or any other method, since the first call loads the timers) to receive
 offline completions.
 
+## Upgrading from 4.x
+
+- Requires `com.gdf.local-data-storage` 6.0.0.
+- `TimerService` takes an `ITimerClock` after the storage. The VContainer installer registers the device clock by
+  itself; Zenject and Reflex bindings add `ITimerClock` as shown below.
+
 ## Assembly Definition Notes
 
 `GDF.TimerService` is a dedicated runtime assembly that depends on `GDF.LocalDataStorage`, `UniTask`
@@ -176,6 +199,7 @@ Container.BindMessageBroker<TimerCompletedMessage>(options);
 Container.BindMessageBroker<TimerRemovedMessage>(options);
 
 Container.BindInstance(TimerServiceConfig.Default());
+Container.Bind<ITimerClock>().To<GDF.TimerService.Internal.SystemTimerClock>().AsSingle();   // or the game's clock
 Container.BindInterfacesTo<GDF.TimerService.Internal.TimerService>().AsSingle();
 ```
 
@@ -200,6 +224,7 @@ builder.AddSingleton(provider.GetRequiredService<IPublisher<TimerCompletedMessag
 builder.AddSingleton(provider.GetRequiredService<ISubscriber<TimerCompletedMessage>>(), typeof(ISubscriber<TimerCompletedMessage>));
 
 builder.AddSingleton(TimerServiceConfig.Default(), typeof(TimerServiceConfig));
+builder.AddSingleton(typeof(GDF.TimerService.Internal.SystemTimerClock), typeof(ITimerClock));   // or the game's clock
 builder.AddSingleton(typeof(GDF.TimerService.Internal.TimerService), typeof(ITimerService), typeof(IDisposable));
 ```
 

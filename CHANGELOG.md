@@ -1,5 +1,18 @@
 # Changelog
 
+## [5.0.0] - 2026-12-03
+
+Breaking release: the clock is the game's to choose.
+
+### Added
+
+- `ITimerClock` with the device clock `SystemTimerClock`; `WithClock<TClock>()` on the VContainer installer.
+
+### Changed (breaking)
+
+- `TimerService` takes the clock as a constructor argument after the storage.
+- Requires `com.gdf.local-data-storage` 6.0.0.
+
 ## [4.0.1] - 2026-11-30
 
 Patch release: the 4.0.0 changelog section opens with its summary. No code changes.

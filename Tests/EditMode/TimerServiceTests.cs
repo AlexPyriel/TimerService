@@ -66,13 +66,21 @@ namespace GDF.TimerService.Tests.EditMode
             _subscriptions.Dispose();
         }
 
+        private static readonly ITimerClock Clock = new Internal.SystemTimerClock();
+
+        [Test]
+        public void Ctor_NullClock_Throws()
+        {
+            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, null, _startedPublisher, _tickedPublisher, _completedPublisher, _removedPublisher));
+        }
+
         [Test]
         public void Ctor_NullPublisher_Throws()
         {
-            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, null, _tickedPublisher, _completedPublisher, _removedPublisher));
-            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, _startedPublisher, null, _completedPublisher, _removedPublisher));
-            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, _startedPublisher, _tickedPublisher, null, _removedPublisher));
-            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, _startedPublisher, _tickedPublisher, _completedPublisher, null));
+            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, Clock, null, _tickedPublisher, _completedPublisher, _removedPublisher));
+            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, Clock, _startedPublisher, null, _completedPublisher, _removedPublisher));
+            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, Clock, _startedPublisher, _tickedPublisher, null, _removedPublisher));
+            Assert.Throws<ArgumentNullException>(() => new Internal.TimerService(_storage, Clock, _startedPublisher, _tickedPublisher, _completedPublisher, null));
         }
 
         [Test]
@@ -162,7 +170,7 @@ namespace GDF.TimerService.Tests.EditMode
         private Internal.TimerService CreateService()
         {
             return new Internal.TimerService(
-                _storage, _startedPublisher, _tickedPublisher, _completedPublisher, _removedPublisher, TimerServiceConfig.Default());
+                _storage, Clock, _startedPublisher, _tickedPublisher, _completedPublisher, _removedPublisher, TimerServiceConfig.Default());
         }
 
         private TimerTickedMessage FindTicked(string name)

@@ -1,0 +1,21 @@
+{
+    "name": "GDF.TimerService.Tests.VContainer",
+    "rootNamespace": "",
+    "references": [
+        "GDF.TimerService",
+        "GDF.TimerService.Installers.VContainer",
+        "VContainer"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS", "TIMER_SERVICE_VCONTAINER" ],
+    "versionDefines": [
+        { "name": "jp.hadashikick.vcontainer", "expression": "", "define": "TIMER_SERVICE_VCONTAINER" }
+    ],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [ "TestAssemblies" ]
+}
